@@ -56,7 +56,8 @@ int main(void) {
     pick_physical_device(vulkan_data);
     printf("Picking device %s\n", vulkan_data->physicalDeviceProperties.deviceName);
 
-    
+    create_logical_device(vulkan_data);
+    create_window_surface(vulkan_data);
 
     // Let the devs code runn.
     app_main(settings, vulkan_data);

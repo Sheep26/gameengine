@@ -6,9 +6,12 @@
 #include <iostream>
 #include <map>
 
-#include "vulkan/vulkan.h"
-#include "GLFW/glfw3.h"
+#include <vulkan/vulkan.h>
+#include <GLFW/glfw3.h>
+#include <GLFW/glfw3native.h>
 
+#define VK_USE_PLATFORM_WIN32_KHR
+#define GLFW_EXPOSE_NATIVE_WIN32
 #define GLFW_INCLUDE_VULKAN
 
 vulkan_data_t *init_vulkan(project_settings_t *settings) {
@@ -62,12 +65,15 @@ vulkan_data_t *init_vulkan(project_settings_t *settings) {
 }
 
 bool is_device_suitable(VkPhysicalDevice device) {
-    VkPhysicalDeviceProperties deviceProperties;
+    /* VkPhysicalDeviceProperties deviceProperties;
     VkPhysicalDeviceFeatures deviceFeatures;
     vkGetPhysicalDeviceProperties(device, &deviceProperties);
     vkGetPhysicalDeviceFeatures(device, &deviceFeatures);
 
-    return deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU && deviceFeatures.geometryShader;
+    return deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU && deviceFeatures.geometryShader; */
+    QueueFamilyIndices indices = findQueueFamilies(device);
+
+    return indices.isComplete();
 }
 
 int rate_device_suitability(VkPhysicalDevice device, VkPhysicalDeviceProperties deviceProperties) {
@@ -123,10 +129,71 @@ void pick_physical_device(vulkan_data_t *vulkan_data) {
 
     vulkan_data->physicalDevice = physicalDevice;
     vkGetPhysicalDeviceProperties(physicalDevice, &vulkan_data->physicalDeviceProperties);
+    vkGetPhysicalDeviceFeatures(physicalDevice, &vulkan_data->physicalDeviceFeatures);
+}
+
+QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) {
+    QueueFamilyIndices indices;
+
+    uint32_t queueFamilyCount = 0;
+    vkGetPhysicalDeviceQueueFamilyProperties(device, &queueFamilyCount, nullptr);
+
+    std::vector<VkQueueFamilyProperties> queueFamilies(queueFamilyCount);
+    vkGetPhysicalDeviceQueueFamilyProperties(device, &queueFamilyCount, queueFamilies.data());
+
+    int i = 0;
+
+    for (const auto& queueFamily : queueFamilies) {
+        if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT)
+            indices.graphicsFamily = i;
+
+        if (indices.isComplete())
+            break;
+
+        i++;
+    }
+
+    return indices;
+}
+
+void create_logical_device(vulkan_data_t *vulkan_data) {
+    QueueFamilyIndices indices = findQueueFamilies(vulkan_data->physicalDevice);
+
+    VkDeviceQueueCreateInfo queueCreateInfo{};
+    queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+
+    queueCreateInfo.queueFamilyIndex = indices.graphicsFamily.value();
+    queueCreateInfo.queueCount = 1;
+
+    float queuePriority = 1.0f;
+    queueCreateInfo.pQueuePriorities = &queuePriority;
+
+    VkPhysicalDeviceFeatures deviceFeatures{};
+    VkDeviceCreateInfo createInfo{};
+
+    createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+    createInfo.pQueueCreateInfos = &queueCreateInfo;
+
+    createInfo.queueCreateInfoCount = 1;
+    createInfo.pEnabledFeatures = &deviceFeatures;
+
+    createInfo.enabledExtensionCount = 0;
+    createInfo.enabledLayerCount = 0;
+
+    if (vkCreateDevice(vulkan_data->physicalDevice, &createInfo, nullptr, &vulkan_data->device) != VK_SUCCESS)
+        throw std::runtime_error("failed to create logical device!");
+
+    vkGetDeviceQueue(vulkan_data->device, indices.graphicsFamily.value(), 0, &vulkan_data->graphicsQueue);
+}
+
+void create_window_surface(vulkan_data_t *vulkan_data) {
+    
 }
 
 void cleanup_vulkan(vulkan_data_t *vulkan_data) {
+    vkDestroyDevice(vulkan_data->device, nullptr);
     vkDestroyInstance(vulkan_data->instance, nullptr);
+
     // glfwDestroyWindow(vulkan_data->window);
     glfwTerminate();
 
