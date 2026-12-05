@@ -24,6 +24,7 @@ typedef struct {
     // Logical device
     VkDevice device;
     VkQueue graphicsQueue;
+    VkQueue presentQueue;
 
     // Window
     GLFWwindow* window;
@@ -48,14 +49,14 @@ void create_window_surface(vulkan_data_t *vulkan_data);
 
 struct QueueFamilyIndices {
     std::optional<uint32_t> graphicsFamily;
+    std::optional<uint32_t> presentFamily;
 
     bool isComplete() {
         return graphicsFamily.has_value();
     }
 };
 
-QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device);
+QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device, vulkan_data_t *vulkan_data);
 
 #endif
-
 #endif

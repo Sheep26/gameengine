@@ -5,6 +5,7 @@
 #include <iostream>
 #include <map>
 #include <cstring>
+#include <set>
 
 #ifdef __linux__
     #define VK_USE_PLATFORM_WAYLAND_KHR
@@ -75,14 +76,14 @@ vulkan_data_t *init_vulkan(project_settings_t *settings) {
     return vulkan_data;
 }
 
-bool is_device_suitable(VkPhysicalDevice device) {
+bool is_device_suitable(VkPhysicalDevice device, vulkan_data_t *vulkan_data) {
     /* VkPhysicalDeviceProperties deviceProperties;
     VkPhysicalDeviceFeatures deviceFeatures;
     vkGetPhysicalDeviceProperties(device, &deviceProperties);
     vkGetPhysicalDeviceFeatures(device, &deviceFeatures);
 
     return deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU && deviceFeatures.geometryShader; */
-    QueueFamilyIndices indices = findQueueFamilies(device);
+    QueueFamilyIndices indices = findQueueFamilies(device, vulkan_data);
 
     return indices.isComplete();
 }
@@ -110,7 +111,7 @@ void pick_physical_device(vulkan_data_t *vulkan_data) {
     vkEnumeratePhysicalDevices(vulkan_data->instance, &deviceCount, devices.data());
 
     for (const auto& device : devices) {
-        if (is_device_suitable(device)) {
+        if (is_device_suitable(device, vulkan_data)) {
             physicalDevice = device;
 
             break;
@@ -143,7 +144,7 @@ void pick_physical_device(vulkan_data_t *vulkan_data) {
     vkGetPhysicalDeviceFeatures(physicalDevice, &vulkan_data->physicalDeviceFeatures);
 }
 
-QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) {
+QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device, vulkan_data_t *vulkan_data) {
     QueueFamilyIndices indices;
 
     uint32_t queueFamilyCount = 0;
@@ -155,6 +156,12 @@ QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) {
     int i = 0;
 
     for (const auto& queueFamily : queueFamilies) {
+        VkBool32 presentSupport = false;
+        vkGetPhysicalDeviceSurfaceSupportKHR(device, i, vulkan_data->surface, &presentSupport);
+
+        if (presentSupport)
+            indices.presentFamily = i;
+
         if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT)
             indices.graphicsFamily = i;
 
@@ -168,24 +175,30 @@ QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) {
 }
 
 void create_logical_device(vulkan_data_t *vulkan_data) {
-    QueueFamilyIndices indices = findQueueFamilies(vulkan_data->physicalDevice);
-
-    VkDeviceQueueCreateInfo queueCreateInfo{};
-    queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-
-    queueCreateInfo.queueFamilyIndex = indices.graphicsFamily.value();
-    queueCreateInfo.queueCount = 1;
+    QueueFamilyIndices indices = findQueueFamilies(vulkan_data->physicalDevice, vulkan_data);
+    std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
+    std::set<uint32_t> uniqueQueueFamilies = {indices.graphicsFamily.value(), indices.presentFamily.value()};
 
     float queuePriority = 1.0f;
-    queueCreateInfo.pQueuePriorities = &queuePriority;
+
+    for (uint32_t queueFamily : uniqueQueueFamilies) {
+        VkDeviceQueueCreateInfo queueCreateInfo{};
+
+        queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+        queueCreateInfo.queueFamilyIndex = queueFamily;
+
+        queueCreateInfo.queueCount = 1;
+        queueCreateInfo.pQueuePriorities = &queuePriority;
+        queueCreateInfos.push_back(queueCreateInfo);
+    }
 
     VkPhysicalDeviceFeatures deviceFeatures{};
     VkDeviceCreateInfo createInfo{};
 
     createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-    createInfo.pQueueCreateInfos = &queueCreateInfo;
+    createInfo.pQueueCreateInfos = queueCreateInfos.data();
 
-    createInfo.queueCreateInfoCount = 1;
+    createInfo.queueCreateInfoCount = static_cast<uint32_t>(queueCreateInfos.size());
     createInfo.pEnabledFeatures = &deviceFeatures;
 
     createInfo.enabledExtensionCount = 0;
@@ -195,6 +208,7 @@ void create_logical_device(vulkan_data_t *vulkan_data) {
         throw std::runtime_error("Failed to create logical device!");
 
     vkGetDeviceQueue(vulkan_data->device, indices.graphicsFamily.value(), 0, &vulkan_data->graphicsQueue);
+    vkGetDeviceQueue(vulkan_data->device, indices.presentFamily.value(), 0, &vulkan_data->presentQueue);
 }
 
 void create_window_surface(vulkan_data_t *vulkan_data) {
