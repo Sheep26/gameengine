@@ -3,8 +3,8 @@
 
 #include <project_settings_t.h>
 
-#include "vulkan/vulkan.h"
-#include "GLFW/glfw3.h"
+#include <vulkan/vulkan.h>
+#include <GLFW/glfw3.h>
 
 #define VULKAN_SUCCESS 0
 #define VULKAN_FAILED_INSTANCE_ERR 3
@@ -26,6 +26,7 @@ typedef struct {
     VkQueue graphicsQueue;
 
     // Window
+    GLFWwindow* window;
     VkSurfaceKHR surface;
 
     uint16_t status;

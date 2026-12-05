@@ -1,21 +1,32 @@
-#include <vulkan.h>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
 #include <stdexcept>
 #include <iostream>
 #include <map>
+#include <cstring>
 
+#ifdef __linux__
+    #define VK_USE_PLATFORM_WAYLAND_KHR
+    #define GLFW_EXPOSE_NATIVE_WAYLAND
+#endif
+
+#define GLFW_INCLUDE_VULKAN
+
+#include <vulkan.h>
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
 #include <GLFW/glfw3native.h>
 
-#define VK_USE_PLATFORM_WIN32_KHR
-#define GLFW_EXPOSE_NATIVE_WIN32
-#define GLFW_INCLUDE_VULKAN
-
 vulkan_data_t *init_vulkan(project_settings_t *settings) {
     vulkan_data_t *vulkan_data = (vulkan_data_t *) calloc(1, sizeof(vulkan_data_t));
+
+    glfwInit();
+
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+
+    vulkan_data->window = glfwCreateWindow(settings->window->width, settings->window->height, settings->appname, nullptr, nullptr);
 
     // Create vulkan instance.
     VkApplicationInfo appInfo{};
@@ -181,20 +192,22 @@ void create_logical_device(vulkan_data_t *vulkan_data) {
     createInfo.enabledLayerCount = 0;
 
     if (vkCreateDevice(vulkan_data->physicalDevice, &createInfo, nullptr, &vulkan_data->device) != VK_SUCCESS)
-        throw std::runtime_error("failed to create logical device!");
+        throw std::runtime_error("Failed to create logical device!");
 
     vkGetDeviceQueue(vulkan_data->device, indices.graphicsFamily.value(), 0, &vulkan_data->graphicsQueue);
 }
 
 void create_window_surface(vulkan_data_t *vulkan_data) {
-    
+    if (glfwCreateWindowSurface(vulkan_data->instance, vulkan_data->window, nullptr, &vulkan_data->surface) != VK_SUCCESS)
+        throw std::runtime_error("failed to create window surface!");
 }
 
 void cleanup_vulkan(vulkan_data_t *vulkan_data) {
     vkDestroyDevice(vulkan_data->device, nullptr);
+    vkDestroySurfaceKHR(vulkan_data->instance, vulkan_data->surface, nullptr);
     vkDestroyInstance(vulkan_data->instance, nullptr);
 
-    // glfwDestroyWindow(vulkan_data->window);
+    glfwDestroyWindow(vulkan_data->window);
     glfwTerminate();
 
     free(vulkan_data);
