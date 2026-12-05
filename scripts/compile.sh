@@ -15,7 +15,7 @@ mkdir -p build
 
 rm -f build/$APPNAME
 
-gcc ./**/*.c -L$COREDIR/core -I$COREDIR/lib -lcore -Wl,-rpath,'$ORIGIN' -o build/$APPNAME
+gcc ./**/*.c -L$COREDIR/core -I$COREDIR/include -lcore -lglfw -Wl,-rpath,'$ORIGIN' -o build/$APPNAME
 
 rm -f ./libcore.so
 cp $COREDIR/core/libcore.so build

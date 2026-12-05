@@ -19,6 +19,10 @@
 #include <GLFW/glfw3.h>
 #include <GLFW/glfw3native.h>
 
+const std::vector<const char*> deviceExtensions = {
+    VK_KHR_SWAPCHAIN_EXTENSION_NAME
+};
+
 vulkan_data_t *init_vulkan(project_settings_t *settings) {
     vulkan_data_t *vulkan_data = (vulkan_data_t *) calloc(1, sizeof(vulkan_data_t));
 
@@ -76,6 +80,21 @@ vulkan_data_t *init_vulkan(project_settings_t *settings) {
     return vulkan_data;
 }
 
+bool check_device_extension_support(VkPhysicalDevice device) {
+    uint32_t extensionCount;
+    vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr);
+
+    std::vector<VkExtensionProperties> availableExtensions(extensionCount);
+    vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, availableExtensions.data());
+
+    std::set<std::string> requiredExtensions(deviceExtensions.begin(), deviceExtensions.end());
+
+    for (const auto& extension : availableExtensions)
+        requiredExtensions.erase(extension.extensionName);
+
+    return requiredExtensions.empty();
+}
+
 bool is_device_suitable(VkPhysicalDevice device, vulkan_data_t *vulkan_data) {
     /* VkPhysicalDeviceProperties deviceProperties;
     VkPhysicalDeviceFeatures deviceFeatures;
@@ -84,8 +103,9 @@ bool is_device_suitable(VkPhysicalDevice device, vulkan_data_t *vulkan_data) {
 
     return deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU && deviceFeatures.geometryShader; */
     QueueFamilyIndices indices = findQueueFamilies(device, vulkan_data);
+    bool extensionsSupported = check_device_extension_support(device);
 
-    return indices.isComplete();
+    return indices.isComplete() && extensionsSupported;
 }
 
 int rate_device_suitability(VkPhysicalDevice device, VkPhysicalDeviceProperties deviceProperties) {
