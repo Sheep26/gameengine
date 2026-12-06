@@ -6,8 +6,9 @@
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
 
-#define VULKAN_SUCCESS 0
-#define VULKAN_FAILED_INSTANCE_ERR 3
+#ifdef __cplusplus
+#include <vector>
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,7 +31,15 @@ typedef struct {
     GLFWwindow* window;
     VkSurfaceKHR surface;
 
-    uint16_t status;
+    // Swapchain
+    VkSwapchainKHR swapChain;
+    VkFormat swapChainImageFormat;
+    VkExtent2D swapChainExtent;
+
+#ifdef __cplusplus
+    std::vector<VkImage> swapChainImages;
+    std::vector<VkImageView> swapChainImageViews;
+#endif
 } vulkan_data_t;
 
 // Init + window surface
@@ -41,9 +50,11 @@ void create_window_surface(vulkan_data_t *vulkan_data);
 void pick_physical_device(vulkan_data_t *vulkan_data);
 void create_logical_device(vulkan_data_t *vulkan_data);
 
-// Swap chain
+// Presentation
 void createSwapChain(vulkan_data_t *vulkan_data);
+void createImageViews(vulkan_data_t *vulkan_data);
 
+// Clean up
 void cleanup_vulkan(vulkan_data_t *vulkan_data);
 
 #ifdef __cplusplus

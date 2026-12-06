@@ -27,7 +27,6 @@ const std::vector<const char*> deviceExtensions = {
 
 vulkan_data_t *init_vulkan(project_settings_t *settings) {
     vulkan_data_t *vulkan_data = (vulkan_data_t *) calloc(1, sizeof(vulkan_data_t));
-
     glfwInit();
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
@@ -306,9 +305,91 @@ void createSwapChain(vulkan_data_t *vulkan_data) {
     VkSurfaceFormatKHR surfaceFormat = chooseSwapSurfaceFormat(swapChainSupport.formats);
     VkPresentModeKHR presentMode = chooseSwapPresentMode(swapChainSupport.presentModes);
     VkExtent2D extent = chooseSwapExtent(swapChainSupport.capabilities, vulkan_data);
+
+    uint32_t imageCount = swapChainSupport.capabilities.minImageCount + 1;
+
+    if (swapChainSupport.capabilities.maxImageCount > 0 && imageCount > swapChainSupport.capabilities.maxImageCount)
+        imageCount = swapChainSupport.capabilities.maxImageCount;
+
+    VkSwapchainCreateInfoKHR createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+    createInfo.surface = vulkan_data->surface;
+
+    createInfo.minImageCount = imageCount;
+    createInfo.imageFormat = surfaceFormat.format;
+
+    createInfo.imageColorSpace = surfaceFormat.colorSpace;
+    createInfo.imageExtent = extent;
+
+    createInfo.imageArrayLayers = 1;
+    createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+
+    QueueFamilyIndices indices = findQueueFamilies(vulkan_data->physicalDevice, vulkan_data);
+    uint32_t queueFamilyIndices[] = {indices.graphicsFamily.value(), indices.presentFamily.value()};
+
+    if (indices.graphicsFamily != indices.presentFamily) {
+        createInfo.imageSharingMode = VK_SHARING_MODE_CONCURRENT;
+
+        createInfo.queueFamilyIndexCount = 2;
+        createInfo.pQueueFamilyIndices = queueFamilyIndices;
+    } else {
+        createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
+        createInfo.queueFamilyIndexCount = 0; // Optional
+        createInfo.pQueueFamilyIndices = nullptr; // Optional
+    }
+
+    createInfo.preTransform = swapChainSupport.capabilities.currentTransform;
+    createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+
+    createInfo.presentMode = presentMode;
+    createInfo.clipped = VK_TRUE;
+
+    createInfo.oldSwapchain = VK_NULL_HANDLE;
+
+    if (vkCreateSwapchainKHR(vulkan_data->device, &createInfo, nullptr, &vulkan_data->swapChain) != VK_SUCCESS)
+        throw std::runtime_error("Failed to create swap chain!");
+
+    vkGetSwapchainImagesKHR(vulkan_data->device, vulkan_data->swapChain, &imageCount, nullptr);
+    vulkan_data->swapChainImages.resize(imageCount);
+    vkGetSwapchainImagesKHR(vulkan_data->device, vulkan_data->swapChain, &imageCount, vulkan_data->swapChainImages.data());
+
+    vulkan_data->swapChainImageFormat = surfaceFormat.format;
+    vulkan_data->swapChainExtent = extent;
+}
+
+void createImageViews(vulkan_data_t *vulkan_data) {
+    vulkan_data->swapChainImageViews.resize(vulkan_data->swapChainImages.size());
+
+    for (size_t i = 0; i < vulkan_data->swapChainImages.size(); i++) {
+        VkImageViewCreateInfo createInfo{};
+
+        createInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+        createInfo.image = vulkan_data->swapChainImages[i];
+
+        createInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+        createInfo.format = vulkan_data->swapChainImageFormat;
+
+        createInfo.components.r = VK_COMPONENT_SWIZZLE_IDENTITY;
+        createInfo.components.g = VK_COMPONENT_SWIZZLE_IDENTITY;
+        createInfo.components.b = VK_COMPONENT_SWIZZLE_IDENTITY;
+        createInfo.components.a = VK_COMPONENT_SWIZZLE_IDENTITY;
+
+        createInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+
+        createInfo.subresourceRange.baseMipLevel = 0;
+        createInfo.subresourceRange.levelCount = 1;
+        createInfo.subresourceRange.baseArrayLayer = 0;
+        createInfo.subresourceRange.layerCount = 1;
+
+        if (vkCreateImageView(vulkan_data->device, &createInfo, nullptr, &vulkan_data->swapChainImageViews[i]) != VK_SUCCESS)
+            throw std::runtime_error("Failed to create image views!");
+    }
 }
 
 void cleanup_vulkan(vulkan_data_t *vulkan_data) {
+    vkDestroySwapchainKHR(vulkan_data->device, vulkan_data->swapChain, nullptr);
+
     vkDestroyDevice(vulkan_data->device, nullptr);
     vkDestroySurfaceKHR(vulkan_data->instance, vulkan_data->surface, nullptr);
     vkDestroyInstance(vulkan_data->instance, nullptr);
