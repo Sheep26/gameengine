@@ -1,9 +1,13 @@
 #!/usr/bin/bash
 
 shopt -s globstar
-mkdir -p build
 
-cd core
+PWD=$(pwd)
+cd $(git rev-parse --show-toplevel)/core
+
+mkdir -p build
+mkdir -p build/core
+
 rm -f build/core/libcore.so
 rm -rf build/include
 
@@ -15,4 +19,4 @@ g++ -shared -o build/core/libcore.so ./*.o -lvulkan -lglfw
 rm *.o
 
 # gcc -Ibuild/include -lvulkan -lglfw -fPIC -shared ./**/*.c -o build/core/libcore.so
-cd ../
+cd $PWD
