@@ -33,11 +33,18 @@ typedef struct {
     uint16_t status;
 } vulkan_data_t;
 
+// Init + window surface
 vulkan_data_t *init_vulkan(project_settings_t *settings);
-void cleanup_vulkan(vulkan_data_t *vulkan_data);
+void create_window_surface(vulkan_data_t *vulkan_data);
+
+// Device
 void pick_physical_device(vulkan_data_t *vulkan_data);
 void create_logical_device(vulkan_data_t *vulkan_data);
-void create_window_surface(vulkan_data_t *vulkan_data);
+
+// Swap chain
+void createSwapChain(vulkan_data_t *vulkan_data);
+
+void cleanup_vulkan(vulkan_data_t *vulkan_data);
 
 #ifdef __cplusplus
 }
@@ -46,6 +53,13 @@ void create_window_surface(vulkan_data_t *vulkan_data);
 #ifdef __cplusplus
 
 #include <optional>
+#include <vector>
+
+struct SwapChainSupportDetails {
+    VkSurfaceCapabilitiesKHR capabilities;
+    std::vector<VkSurfaceFormatKHR> formats;
+    std::vector<VkPresentModeKHR> presentModes;
+};
 
 struct QueueFamilyIndices {
     std::optional<uint32_t> graphicsFamily;
@@ -57,6 +71,12 @@ struct QueueFamilyIndices {
 };
 
 QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device, vulkan_data_t *vulkan_data);
+
+// Swap chain
+SwapChainSupportDetails querySwapChainSupport(VkPhysicalDevice device, vulkan_data_t *vulkan_data);
+VkSurfaceFormatKHR chooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats);
+VkPresentModeKHR chooseSwapPresentMode(const std::vector<VkPresentModeKHR>& availablePresentModes);
+VkExtent2D chooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities, vulkan_data_t *vulkan_data);
 
 #endif
 #endif
