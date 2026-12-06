@@ -40,6 +40,10 @@ typedef struct {
     std::vector<VkImage> swapChainImages;
     std::vector<VkImageView> swapChainImageViews;
 #endif
+
+    // Graphics pipeline
+    VkPipelineLayout pipelineLayout;
+    VkRenderPass renderPass;
 } vulkan_data_t;
 
 // Init + window surface
@@ -53,6 +57,12 @@ void create_logical_device(vulkan_data_t *vulkan_data);
 // Presentation
 void createSwapChain(vulkan_data_t *vulkan_data);
 void createImageViews(vulkan_data_t *vulkan_data);
+
+// Graphics pipeline
+void create_graphics_pipeline(vulkan_data_t *vulkan_data);
+
+// Render passes
+void create_render_pass(vulkan_data_t *vulkan_data);
 
 // Clean up
 void cleanup_vulkan(vulkan_data_t *vulkan_data);
@@ -88,6 +98,9 @@ SwapChainSupportDetails querySwapChainSupport(VkPhysicalDevice device, vulkan_da
 VkSurfaceFormatKHR chooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats);
 VkPresentModeKHR chooseSwapPresentMode(const std::vector<VkPresentModeKHR>& availablePresentModes);
 VkExtent2D chooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities, vulkan_data_t *vulkan_data);
+
+// Graphics pipeline
+VkShaderModule create_shader_module(vulkan_data_t *vulkan_data, const std::vector<char>& code);
 
 #endif
 #endif

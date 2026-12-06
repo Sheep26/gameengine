@@ -59,8 +59,10 @@ int main(void) {
 
     create_logical_device(vulkan_data);
     createSwapChain(vulkan_data);
-
     createImageViews(vulkan_data);
+
+    create_render_pass(vulkan_data);
+    create_graphics_pipeline(vulkan_data);
 
     // Let the devs code runn.
     app_main(settings, vulkan_data);
