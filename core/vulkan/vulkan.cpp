@@ -25,6 +25,8 @@ const std::vector<const char*> deviceExtensions = {
 
 vulkan_data_t *init_vulkan(project_settings_t *settings) {
     vulkan_data_t *vulkan_data = (vulkan_data_t *) calloc(1, sizeof(vulkan_data_t));
+    vulkan_data->currentFrame = 0;
+
     glfwInit();
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
@@ -268,9 +270,11 @@ void createImageViews(vulkan_data_t *vulkan_data) {
 }
 
 void cleanup_vulkan(vulkan_data_t *vulkan_data) {
-    vkDestroySemaphore(vulkan_data->device, vulkan_data->imageAvailableSemaphore, nullptr);
-    vkDestroySemaphore(vulkan_data->device, vulkan_data->renderFinishedSemaphore, nullptr);
-    vkDestroyFence(vulkan_data->device, vulkan_data->inFlightFence, nullptr);
+    for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+        vkDestroySemaphore(vulkan_data->device, vulkan_data->renderFinishedSemaphores[i], nullptr);
+        vkDestroySemaphore(vulkan_data->device, vulkan_data->imageAvailableSemaphores[i], nullptr);
+        vkDestroyFence(vulkan_data->device, vulkan_data->inFlightFences[i], nullptr);
+    }
 
     vkDestroyCommandPool(vulkan_data->device, vulkan_data->commandPool, nullptr);
 

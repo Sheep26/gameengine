@@ -6,6 +6,8 @@
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
 
+#define MAX_FRAMES_IN_FLIGHT 2
+
 #ifdef __cplusplus
 #include <vector>
 #endif
@@ -42,17 +44,18 @@ typedef struct {
     VkRenderPass renderPass;
 
     VkCommandPool commandPool;
-    VkCommandBuffer commandBuffer;
 
-    // Synchronization
-    VkSemaphore imageAvailableSemaphore;
-    VkSemaphore renderFinishedSemaphore;
-    VkFence inFlightFence;
+    uint32_t currentFrame;
 
 #ifdef __cplusplus
     std::vector<VkImage> swapChainImages;
     std::vector<VkImageView> swapChainImageViews;
     std::vector<VkFramebuffer> swapChainFramebuffers;
+
+    std::vector<VkCommandBuffer> commandBuffers;
+    std::vector<VkSemaphore> imageAvailableSemaphores;
+    std::vector<VkSemaphore> renderFinishedSemaphores;
+    std::vector<VkFence> inFlightFences;
 #endif
 } vulkan_data_t;
 

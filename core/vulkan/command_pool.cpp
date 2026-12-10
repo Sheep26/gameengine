@@ -16,14 +16,16 @@ void create_command_pool(vulkan_data_t *vulkan_data) {
 }
 
 void create_command_buffer(vulkan_data_t *vulkan_data) {
+    vulkan_data->commandBuffers.resize(MAX_FRAMES_IN_FLIGHT);
+
     VkCommandBufferAllocateInfo allocInfo{};
 
     allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
     allocInfo.commandPool = vulkan_data->commandPool;
     allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocInfo.commandBufferCount = 1;
+    allocInfo.commandBufferCount = (uint32_t) vulkan_data->commandBuffers.size();
 
-    if (vkAllocateCommandBuffers(vulkan_data->device, &allocInfo, &vulkan_data->commandBuffer) != VK_SUCCESS)
+    if (vkAllocateCommandBuffers(vulkan_data->device, &allocInfo, vulkan_data->commandBuffers.data()) != VK_SUCCESS)
         throw std::runtime_error("Failed to allocate command buffers!");
 }
 
