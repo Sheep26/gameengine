@@ -6,6 +6,8 @@
 #include <project_settings_t.h>
 #include <vulkan.h>
 
+#include <rendering.h>
+
 extern void app_main(project_settings_t *settings, vulkan_data_t *vulkan_data);
 
 int main(void) {
@@ -63,9 +65,22 @@ int main(void) {
 
     create_render_pass(vulkan_data);
     create_graphics_pipeline(vulkan_data);
+    create_framebuffers(vulkan_data);
+
+    create_command_pool(vulkan_data);
+    create_command_buffer(vulkan_data);
+    create_sync_objects(vulkan_data);
 
     // Let the devs code runn.
     app_main(settings, vulkan_data);
+
+    while (!glfwWindowShouldClose(vulkan_data->window)) {
+        glfwPollEvents();
+
+        drawFrame(vulkan_data);
+    }
+
+    vkDeviceWaitIdle(vulkan_data->device);
     cleanup_vulkan(vulkan_data);
     return 0;
 }

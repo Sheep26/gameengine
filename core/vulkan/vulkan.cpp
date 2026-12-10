@@ -268,6 +268,16 @@ void createImageViews(vulkan_data_t *vulkan_data) {
 }
 
 void cleanup_vulkan(vulkan_data_t *vulkan_data) {
+    vkDestroySemaphore(vulkan_data->device, vulkan_data->imageAvailableSemaphore, nullptr);
+    vkDestroySemaphore(vulkan_data->device, vulkan_data->renderFinishedSemaphore, nullptr);
+    vkDestroyFence(vulkan_data->device, vulkan_data->inFlightFence, nullptr);
+
+    vkDestroyCommandPool(vulkan_data->device, vulkan_data->commandPool, nullptr);
+
+    for (auto framebuffer : vulkan_data->swapChainFramebuffers)
+        vkDestroyFramebuffer(vulkan_data->device, framebuffer, nullptr);
+
+    vkDestroyPipeline(vulkan_data->device, vulkan_data->graphicsPipeline, nullptr);
     vkDestroyPipelineLayout(vulkan_data->device, vulkan_data->pipelineLayout, nullptr);
     vkDestroyRenderPass(vulkan_data->device, vulkan_data->renderPass, nullptr);
 

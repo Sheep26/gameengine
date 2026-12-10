@@ -36,14 +36,24 @@ typedef struct {
     VkFormat swapChainImageFormat;
     VkExtent2D swapChainExtent;
 
+    // Drawing
+    VkPipeline graphicsPipeline;
+    VkPipelineLayout pipelineLayout;
+    VkRenderPass renderPass;
+
+    VkCommandPool commandPool;
+    VkCommandBuffer commandBuffer;
+
+    // Synchronization
+    VkSemaphore imageAvailableSemaphore;
+    VkSemaphore renderFinishedSemaphore;
+    VkFence inFlightFence;
+
 #ifdef __cplusplus
     std::vector<VkImage> swapChainImages;
     std::vector<VkImageView> swapChainImageViews;
+    std::vector<VkFramebuffer> swapChainFramebuffers;
 #endif
-
-    // Graphics pipeline
-    VkPipelineLayout pipelineLayout;
-    VkRenderPass renderPass;
 } vulkan_data_t;
 
 // Init + window surface
@@ -58,11 +68,18 @@ void create_logical_device(vulkan_data_t *vulkan_data);
 void createSwapChain(vulkan_data_t *vulkan_data);
 void createImageViews(vulkan_data_t *vulkan_data);
 
-// Graphics pipeline
+// Drawing
 void create_graphics_pipeline(vulkan_data_t *vulkan_data);
-
-// Render passes
 void create_render_pass(vulkan_data_t *vulkan_data);
+
+void create_framebuffers(vulkan_data_t *vulkan_data);
+void create_command_pool(vulkan_data_t *vulkan_data);
+
+void create_command_buffer(vulkan_data_t *vulkan_data);
+void record_command_buffer(VkCommandBuffer commandBuffer, uint32_t imageIndex, vulkan_data_t *vulkan_data);
+
+// Synchronization
+void create_sync_objects(vulkan_data_t *vulkan_data);
 
 // Clean up
 void cleanup_vulkan(vulkan_data_t *vulkan_data);
