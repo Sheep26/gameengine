@@ -1,3 +1,4 @@
 core/build
 testgame/build
 testgame/libcore.so
+testgame/shaders/*.spv
