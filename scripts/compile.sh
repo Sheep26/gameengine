@@ -19,3 +19,10 @@ gcc ./**/*.c -L$COREDIR/core -I$COREDIR/include -lcore -lglfw -Wl,-rpath,'$ORIGI
 
 rm -f ./libcore.so
 cp $COREDIR/core/libcore.so build
+
+cd shaders
+rm *.spv
+
+glslc shader.vert -o vert.spv
+glslc shader.frag -o frag.spv
+cd ../

@@ -6,10 +6,18 @@
 
 void drawFrame(vulkan_data_t *vulkan_data) {
     vkWaitForFences(vulkan_data->device, 1, &vulkan_data->inFlightFences[vulkan_data->currentFrame], VK_TRUE, UINT64_MAX);
-    vkResetFences(vulkan_data->device, 1, &vulkan_data->inFlightFences[vulkan_data->currentFrame]);
 
     uint32_t imageIndex;
-    vkAcquireNextImageKHR(vulkan_data->device, vulkan_data->swapChain, UINT64_MAX, vulkan_data->imageAvailableSemaphores[vulkan_data->currentFrame], VK_NULL_HANDLE, &imageIndex);
+    VkResult result = vkAcquireNextImageKHR(vulkan_data->device, vulkan_data->swapChain, UINT64_MAX, vulkan_data->imageAvailableSemaphores[vulkan_data->currentFrame], VK_NULL_HANDLE, &imageIndex);
+
+    if (result == VK_ERROR_OUT_OF_DATE_KHR) {
+        recreateSwapChain(vulkan_data);
+
+        return;
+    } else if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
+        throw std::runtime_error("Failed to acquire swap chain image!");
+
+    vkResetFences(vulkan_data->device, 1, &vulkan_data->inFlightFences[vulkan_data->currentFrame]);
 
     vkResetCommandBuffer(vulkan_data->commandBuffers[vulkan_data->currentFrame], /*VkCommandBufferResetFlagBits*/ 0);
     record_command_buffer(vulkan_data->commandBuffers[vulkan_data->currentFrame], imageIndex, vulkan_data);
@@ -44,7 +52,14 @@ void drawFrame(vulkan_data_t *vulkan_data) {
     presentInfo.pSwapchains = swapChains;
 
     presentInfo.pImageIndices = &imageIndex;
-    vkQueuePresentKHR(vulkan_data->presentQueue, &presentInfo);
+    result = vkQueuePresentKHR(vulkan_data->presentQueue, &presentInfo);
+
+    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || vulkan_data->framebufferResized) {
+        vulkan_data->framebufferResized = false;
+
+        recreateSwapChain(vulkan_data);
+    } else if (result != VK_SUCCESS)
+        throw std::runtime_error("Failed to present swap chain image!");
 
     vulkan_data->currentFrame = (vulkan_data->currentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
 }

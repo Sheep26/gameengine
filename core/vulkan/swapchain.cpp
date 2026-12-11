@@ -122,3 +122,35 @@ void createSwapChain(vulkan_data_t *vulkan_data) {
     vulkan_data->swapChainImageFormat = surfaceFormat.format;
     vulkan_data->swapChainExtent = extent;
 }
+
+void recreateSwapChain(vulkan_data_t *vulkan_data) {
+    int width = 0, height = 0;
+    glfwGetFramebufferSize(vulkan_data->window, &width, &height);
+
+    while (width == 0 || height == 0) {
+        glfwGetFramebufferSize(vulkan_data->window, &width, &height);
+
+        glfwWaitEvents();
+    }
+
+    vkDeviceWaitIdle(vulkan_data->device);
+    cleanupSwapChain(vulkan_data);
+
+    createSwapChain(vulkan_data);
+    createImageViews(vulkan_data);
+    create_framebuffers(vulkan_data);
+}
+
+void cleanupSwapChain(vulkan_data_t *vulkan_data) {
+    for (auto framebuffer : vulkan_data->swapChainFramebuffers)
+        vkDestroyFramebuffer(vulkan_data->device, framebuffer, nullptr);
+
+    vulkan_data->swapChainImageViews.clear();
+
+    for (auto imageView : vulkan_data->swapChainImageViews)
+        vkDestroyImageView(vulkan_data->device, imageView, nullptr);
+
+    vulkan_data->swapChainImageViews.clear();
+    vkDestroySwapchainKHR(vulkan_data->device, vulkan_data->swapChain, nullptr);
+    vulkan_data->swapChain = VK_NULL_HANDLE;
+}

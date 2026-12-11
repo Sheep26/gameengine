@@ -68,6 +68,7 @@ int main(void) {
     create_framebuffers(vulkan_data);
 
     create_command_pool(vulkan_data);
+    createVertexBuffer(vulkan_data);
     create_command_buffer(vulkan_data);
     create_sync_objects(vulkan_data);
 

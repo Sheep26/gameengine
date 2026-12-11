@@ -23,16 +23,24 @@ const std::vector<const char*> deviceExtensions = {
     VK_KHR_SWAPCHAIN_EXTENSION_NAME
 };
 
+static void framebufferResizeCallback(GLFWwindow* window, int width, int height) {
+    auto* vulkan_data = static_cast<vulkan_data_t*>(glfwGetWindowUserPointer(window));
+
+    vulkan_data->framebufferResized = true;
+}
+
 vulkan_data_t *init_vulkan(project_settings_t *settings) {
     vulkan_data_t *vulkan_data = (vulkan_data_t *) calloc(1, sizeof(vulkan_data_t));
     vulkan_data->currentFrame = 0;
+    vulkan_data->framebufferResized = false;
 
     glfwInit();
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
     vulkan_data->window = glfwCreateWindow(settings->window->width, settings->window->height, settings->appname, nullptr, nullptr);
+    glfwSetWindowUserPointer(vulkan_data->window, vulkan_data);
+    glfwSetFramebufferSizeCallback(vulkan_data->window, framebufferResizeCallback);
 
     // Create vulkan instance.
     VkApplicationInfo appInfo{};
@@ -269,7 +277,57 @@ void createImageViews(vulkan_data_t *vulkan_data) {
     }
 }
 
+uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties, vulkan_data_t *vulkan_data) {
+    VkPhysicalDeviceMemoryProperties memProperties;
+    vkGetPhysicalDeviceMemoryProperties(vulkan_data->physicalDevice, &memProperties);
+
+    for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
+        if ((typeFilter & (1 << i)) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
+            return i;
+
+    throw std::runtime_error("Failed to find suitable memory type!");
+}
+
+void createVertexBuffer(vulkan_data_t *vulkan_data) {
+    VkBufferCreateInfo bufferInfo{};
+    bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+
+    bufferInfo.size = sizeof(vertices[0]) * vertices.size();
+    bufferInfo.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+    bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
+    if (vkCreateBuffer(vulkan_data->device, &bufferInfo, nullptr, &vulkan_data->vertexBuffer) != VK_SUCCESS)
+        throw std::runtime_error("failed to create vertex buffer!");
+
+    VkMemoryRequirements memRequirements;
+    vkGetBufferMemoryRequirements(vulkan_data->device, vulkan_data->vertexBuffer, &memRequirements);
+
+    VkMemoryAllocateInfo allocInfo{};
+    allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    allocInfo.allocationSize = memRequirements.size;
+    allocInfo.memoryTypeIndex = findMemoryType(memRequirements.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, vulkan_data);
+
+    if (vkAllocateMemory(vulkan_data->device, &allocInfo, nullptr, &vulkan_data->vertexBufferMemory) != VK_SUCCESS)
+        throw std::runtime_error("Failed to allocate vertex buffer memory!");
+
+    void* data;
+    vkBindBufferMemory(vulkan_data->device, vulkan_data->vertexBuffer, vulkan_data->vertexBufferMemory, 0);
+
+    vkMapMemory(vulkan_data->device, vulkan_data->vertexBufferMemory, 0, bufferInfo.size, 0, &data);
+    memcpy(data, vertices.data(), (size_t) bufferInfo.size);
+    vkUnmapMemory(vulkan_data->device, vulkan_data->vertexBufferMemory);
+}
+
 void cleanup_vulkan(vulkan_data_t *vulkan_data) {
+    cleanupSwapChain(vulkan_data);
+    vkDestroyBuffer(vulkan_data->device, vulkan_data->vertexBuffer, nullptr);
+    vkFreeMemory(vulkan_data->device, vulkan_data->vertexBufferMemory, nullptr);
+
+    vkDestroyPipeline(vulkan_data->device, vulkan_data->graphicsPipeline, nullptr);
+    vkDestroyPipelineLayout(vulkan_data->device, vulkan_data->pipelineLayout, nullptr);
+
+    vkDestroyRenderPass(vulkan_data->device, vulkan_data->renderPass, nullptr);
+
     for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
         vkDestroySemaphore(vulkan_data->device, vulkan_data->renderFinishedSemaphores[i], nullptr);
         vkDestroySemaphore(vulkan_data->device, vulkan_data->imageAvailableSemaphores[i], nullptr);
@@ -277,13 +335,6 @@ void cleanup_vulkan(vulkan_data_t *vulkan_data) {
     }
 
     vkDestroyCommandPool(vulkan_data->device, vulkan_data->commandPool, nullptr);
-
-    for (auto framebuffer : vulkan_data->swapChainFramebuffers)
-        vkDestroyFramebuffer(vulkan_data->device, framebuffer, nullptr);
-
-    vkDestroyPipeline(vulkan_data->device, vulkan_data->graphicsPipeline, nullptr);
-    vkDestroyPipelineLayout(vulkan_data->device, vulkan_data->pipelineLayout, nullptr);
-    vkDestroyRenderPass(vulkan_data->device, vulkan_data->renderPass, nullptr);
 
     vkDestroySwapchainKHR(vulkan_data->device, vulkan_data->swapChain, nullptr);
     vkDestroyDevice(vulkan_data->device, nullptr);
